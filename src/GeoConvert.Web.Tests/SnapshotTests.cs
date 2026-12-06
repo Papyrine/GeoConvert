@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 // Each test boots the multithreaded WASM runtime in a fresh browser page, which is CPU-heavy; run them
 // one at a time so several threaded-runtime boots don't contend and time out under load.
 [NotInParallel]
@@ -109,7 +111,7 @@ public class SnapshotTests
     [Test]
     public async Task HomePage()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
 
         await SettleAsync(page);
@@ -122,7 +124,7 @@ public class SnapshotTests
     [Test]
     public async Task PageIsCrossOriginIsolated()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
         await page.WaitForSelectorAsync(".file-drop");
 
@@ -179,7 +181,7 @@ public class SnapshotTests
     [Test]
     public async Task UploadingMapRendersPreview()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
         await SettleAsync(page);
 
@@ -207,7 +209,7 @@ public class SnapshotTests
     [Test]
     public async Task SampleWorldMapRendersPreview()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
         await SettleAsync(page);
 
@@ -232,7 +234,7 @@ public class SnapshotTests
     [Test]
     public async Task SampleWorldMapShowsDownloadProgress()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
         await SettleAsync(page);
 
@@ -289,7 +291,7 @@ public class SnapshotTests
     [Test]
     public async Task DownloadingConvertsAndSavesFile()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.GotoAsync($"http://localhost:{port}/");
         await SettleAsync(page);
 
@@ -322,7 +324,7 @@ public class SnapshotTests
     [Test]
     public async Task HomePageMobile()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.SetViewportSizeAsync(375, 667); // iPhone SE size
 
         await page.GotoAsync($"http://localhost:{port}/");
@@ -335,7 +337,7 @@ public class SnapshotTests
     [Test]
     public async Task HomePageDarkMode()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
 
         await page.GotoAsync($"http://localhost:{port}/");
 
@@ -353,7 +355,7 @@ public class SnapshotTests
     [Test]
     public async Task HomePageDarkModeMobile()
     {
-        var page = await browser!.NewPageAsync();
+        var page = await NewPageAsync();
         await page.SetViewportSizeAsync(375, 667); // iPhone SE size
 
         await page.GotoAsync($"http://localhost:{port}/");
@@ -369,10 +371,63 @@ public class SnapshotTests
         await Verify(page);
     }
 
-    // Waits for the app to be fully settled before a snapshot: the upload UI present, every asset loaded
-    // (the multithreaded runtime fetches its pthread worker after first paint), and web fonts rendered —
-    // so the captured screenshot is the deterministic settled page rather than a mid-boot frame.
+    // The browser console and uncaught page errors of every page NewPageAsync opened. Blazor writes an
+    // unhandled exception only to the console before showing #blazor-error-ui, so without this a failing
+    // snapshot shows the error bar but never the exception behind it.
+    static ConditionalWeakTable<IPage, ConcurrentQueue<string>> pageErrors = new();
+
+    // Opens a page that records its console errors and uncaught exceptions from the first navigation on,
+    // so SettleAsync can report them.
+    static async Task<IPage> NewPageAsync()
+    {
+        var page = await browser!.NewPageAsync();
+        var errors = new ConcurrentQueue<string>();
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+            {
+                errors.Enqueue($"console.error: {message.Text}");
+            }
+        };
+        page.PageError += (_, error) => errors.Enqueue($"page error: {error}");
+        pageErrors.Add(page, errors);
+        return page;
+    }
+
+    // Waits for the app to be fully settled before a snapshot, then fails if Blazor showed its unhandled-
+    // error bar. Either failure carries the page's console errors, which a CI log otherwise never shows.
     static async Task SettleAsync(IPage page)
+    {
+        try
+        {
+            await WaitForSettledAsync(page);
+        }
+        catch (Exception exception)
+        {
+            throw new($"The page did not settle.{DescribeErrors(page)}", exception);
+        }
+
+        if (await page.IsVisibleAsync("#blazor-error-ui"))
+        {
+            throw new($"Blazor showed its unhandled-error bar.{DescribeErrors(page)}");
+        }
+    }
+
+    static string DescribeErrors(IPage page)
+    {
+        if (!pageErrors.TryGetValue(page, out var errors) ||
+            errors.IsEmpty)
+        {
+            return " The browser logged no errors.";
+        }
+
+        return $" Browser errors:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}";
+    }
+
+    // Waits for the app to be fully settled: the upload UI present, every asset loaded (the multithreaded
+    // runtime fetches its pthread worker after first paint), and web fonts rendered — so the captured
+    // screenshot is the deterministic settled page rather than a mid-boot frame.
+    static async Task WaitForSettledAsync(IPage page)
     {
         await page.WaitForSelectorAsync(".file-drop");
         // NetworkIdle is brittle here: the multithreaded WASM runtime keeps fetching pthread workers

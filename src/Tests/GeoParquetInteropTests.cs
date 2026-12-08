@@ -51,7 +51,8 @@ public class GeoParquetInteropTests
         }
 
         stream.Position = 0;
-        await Assert.That(TestSupport.ThrowsGeo(() => GeoConverter.Read(stream, GeoFormat.GeoParquet))).IsTrue();
+        var collection = GeoConverter.Read(stream, GeoFormat.GeoParquet);
+        await Assert.That(((Point) collection.Features[0].Geometry!).Coordinate.X).IsEqualTo(8d);
     }
 
     [Test]

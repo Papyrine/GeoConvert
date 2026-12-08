@@ -20,7 +20,7 @@ Run from the repo root.
 - Build + pack (Release): `dotnet build src --configuration Release` — produces nupkgs in `nugets/`.
   Release packaging requires `src/icon.png` to exist (else NU5019).
 - Run all tests: build, then run the TUnit **executable** directly:
-  `src/Tests/bin/Debug/net10.0/Tests.exe` (Tests target `net10.0`). Do **not** use `dotnet test` — the
+  `src/Tests/bin/Debug/net11.0/Tests.exe` (Tests target `net11.0`). Do **not** use `dotnet test` — the
   SDK rejects TUnit's Microsoft.Testing.Platform under the VSTest path `dotnet test` uses.
   Check that path against `Tests.csproj`'s `TargetFramework` before trusting it. A build does **not**
   delete `bin/Debug/<old-tfm>/` output left behind when the target framework moves, and the stale
@@ -40,11 +40,15 @@ Run from the repo root.
   the profiler would otherwise instrument too. The gate is on **lines only**; branch coverage sits in the
   90s and is not enforced. CI runs Coverlet rather than the Microsoft profiler (which instruments nothing
   on the CI runner) — see `.github/workflows/build.yml` for the exact invocation. Reproduce it locally with
-  `coverlet src/Tests/bin/Debug/net10.0 --target dotnet --targetargs "src/Tests/bin/Debug/net10.0/Tests.dll
+  `coverlet src/Tests/bin/Debug/net11.0 --target dotnet --targetargs "src/Tests/bin/Debug/net11.0/Tests.dll
   --results-directory TestResults" --format cobertura --output TestResults/unit.cobertura.xml --include
   "[GeoConvert*]*" --exclude-assemblies-without-sources None`. The `--include` filter is what keeps the
   report — and the module table Coverlet prints — to the shipped assemblies instead of burying them under
-  TUnit/Verify/Microsoft.Testing rows.
+  TUnit/Verify/Microsoft.Testing rows. Keep `--results-directory` relative when running from Git Bash: an
+  absolute `C:/...` path inside the quoted `--targetargs` gets mangled into `C;C:\Program Files\Git\...`,
+  the test host rejects it and prints its help, no tests run, and Coverlet reports 0% rather than an
+  argument error. The workflow's coverlet step names the Tests output folder explicitly, so it must move
+  with `Tests.csproj`'s `TargetFramework` (forgetting it is what broke the first net11 CI run).
 - Benchmarks (BenchmarkDotNet, requires Release):
   `dotnet run -c Release --project src/Benchmarks -- --filter '*'` (add `--job Dry` for a fast smoke
   run). `ConvertBenchmarks` measures read/write per stream format; `RenderBenchmarks` measures PNG
@@ -210,18 +214,18 @@ the root has features); single-file `.shp` mode is unchanged.
   private-key blob — `RSACryptoServiceProvider(2048).ExportCspBlob(true)` works where `sn.exe` may be
   access-denied.
 - ProjectDefaults **overwrites the repo-root `.editorconfig`** and generates `*.DotSettings` on every
-  build — edit code style there, not by hand. The library multi-targets `net8.0;net9.0;net10.0`; the CLI
-  (a `dotnet tool`) and Tests both target `net10.0`. Nothing targets net11: `global.json` pins the stable
-  `10.0.301` SDK with `allowPrerelease: false`, having moved off the net11 preview in `c0eaaad`.
-- **Zstd GeoParquet reads are compiled out.** `GeoParquet.Decompress` guards its `ZstandardStream` branch
-  behind `#if NET11_0_OR_GREATER` (the BCL only ships Zstd in .NET 11), so with no net11 target that arm
-  is dead in every build; the `#else` throws a `GeoConvertException` telling the caller a .NET 11 build is
-  needed. That rejection *is* the shipped behaviour and *is* tested —
-  `GeoParquetInteropTests.Reads_parquet_net_zstd` asserts the throw under `#else`. So the codec is covered,
-  but the Zstd implementation itself is now dormant: it last compiled while Tests targeted net11
-  (`45b04dd`..`c0eaaad`) and no longer does. Do not read the 100% coverage gate as vouching for it —
-  uncompiled lines are absent from the cobertura report, not counted as missed. Restoring a net11 target
-  is what would light it up again, so leave the `#if` in place.
+  build — edit code style there, not by hand. The library (and `GeoConvert.Skia` /
+  `GeoConvert.ImageSharp`) multi-target `net10.0;net11.0`; the CLI (a `dotnet tool`), Tests and the
+  sample/benchmark apps target `net11.0` only (the WinForms tests `net11.0-windows`). `global.json` pins
+  the stable `11.0.100` SDK with `allowPrerelease: false` and `rollForward: latestFeature`.
+- **Zstd GeoParquet reads exist only in the net11 build.** `GeoParquet.Decompress` guards its
+  `ZstandardStream` branch behind `#if NET11_0_OR_GREATER` (the BCL only ships Zstd from .NET 11); the
+  `#else` arm, compiled into the net10 library build, throws a `GeoConvertException` telling the caller a
+  .NET 11 build is needed. Tests run on net11 only, so `GeoParquetInteropTests.Reads_parquet_net_zstd`
+  asserts a successful read (it reads back a Parquet.Net Zstd file) and covers the decompression arm.
+  The net10 `#else` rejection is **not** exercised by any test — Coverlet only measures the net11
+  assemblies, and uncompiled lines are absent from the cobertura report rather than counted as missed,
+  so the 100% gate says nothing about it. Leave the `#if` in place while net10 is a library target.
 - `GeoConvert` exposes internals to the test project via `InternalsVisibleTo` (so helpers like the
   FlatBuffers builder are unit-testable and adversarial inputs can be crafted). Because Polyfill is a
   source package compiled into each assembly, the Tests project must **not** reference Polyfill itself —

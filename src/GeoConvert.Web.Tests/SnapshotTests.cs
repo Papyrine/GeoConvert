@@ -372,6 +372,40 @@ public class SnapshotTests
     // error bar. Either failure carries the page's console errors, which a CI log otherwise never shows.
     static async Task SettleAsync(IPage page)
     {
+        await SettleOnceAsync(page);
+
+        if (!await page.IsVisibleAsync("#blazor-error-ui") ||
+            !BootFailed(page))
+        {
+            await ThrowIfErrorBarAsync(page);
+            return;
+        }
+
+        // A CI run (191) once had the pthread worker hand WebAssembly.Instance something that was not a
+        // compiled module, so the runtime never booted. It never reproduced locally and the rest of the
+        // run loaded the same page fine, so treat it as a transient fetch/cache race: reload once, and
+        // only for that exact boot failure, so real app exceptions still fail on the first try.
+        pageErrors.TryGetValue(page, out var errors);
+        errors!.Clear();
+        await page.ReloadAsync();
+        await SettleOnceAsync(page);
+        await ThrowIfErrorBarAsync(page);
+    }
+
+    static bool BootFailed(IPage page) =>
+        pageErrors.TryGetValue(page, out var errors) &&
+        errors.Any(_ => _.Contains("Argument 0 must be a WebAssembly.Module"));
+
+    static async Task ThrowIfErrorBarAsync(IPage page)
+    {
+        if (await page.IsVisibleAsync("#blazor-error-ui"))
+        {
+            throw new($"Blazor showed its unhandled-error bar.{DescribeErrors(page)}");
+        }
+    }
+
+    static async Task SettleOnceAsync(IPage page)
+    {
         try
         {
             await WaitForSettledAsync(page);
@@ -379,11 +413,6 @@ public class SnapshotTests
         catch (Exception exception)
         {
             throw new($"The page did not settle.{DescribeErrors(page)}", exception);
-        }
-
-        if (await page.IsVisibleAsync("#blazor-error-ui"))
-        {
-            throw new($"Blazor showed its unhandled-error bar.{DescribeErrors(page)}");
         }
     }
 

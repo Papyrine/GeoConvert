@@ -8,29 +8,32 @@ namespace GeoConvert;
 /// </summary>
 public static class Csv
 {
-    static HashSet<string> wktHeaders = new(StringComparer.OrdinalIgnoreCase)
-    {
+    static HashSet<string> wktHeaders =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "wkt",
         "geometry",
         "geom",
-        "the_geom",
-    };
+        "the_geom"
+    ];
 
-    static HashSet<string> longitudeHeaders = new(StringComparer.OrdinalIgnoreCase)
-    {
+    static HashSet<string> longitudeHeaders =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "x",
         "lon",
         "lng",
         "long",
-        "longitude",
-    };
+        "longitude"
+    ];
 
-    static HashSet<string> latitudeHeaders = new(StringComparer.OrdinalIgnoreCase)
-    {
+    static HashSet<string> latitudeHeaders =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "y",
         "lat",
-        "latitude",
-    };
+        "latitude"
+    ];
 
     public static FeatureCollection Read(Stream stream) =>
         Read(stream, null);

@@ -95,7 +95,7 @@ static class WinFormsSnapshot
         int height,
         float scale = 1f)
         where TForm : Form =>
-        RunToCompletion(factory, operation, form => Draw(form), width, height, scale);
+        RunToCompletion(factory, operation, Draw, width, height, scale);
 
     public static TResult RunToCompletion<TForm, TResult>(
         Func<TForm> factory,

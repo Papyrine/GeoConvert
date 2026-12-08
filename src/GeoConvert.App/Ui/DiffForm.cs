@@ -143,8 +143,8 @@ sealed class DiffForm : Form
         table.ColumnStyles.Add(new(SizeType.Percent, 100));
         table.ColumnStyles.Add(new(SizeType.Absolute, 90));
 
-        pathBoxA = AddInputRow(table, "Map A:", pathA, _ => LoadAInto(_));
-        pathBoxB = AddInputRow(table, "Map B:", pathB, _ => LoadBInto(_));
+        pathBoxA = AddInputRow(table, "Map A:", pathA, LoadAInto);
+        pathBoxB = AddInputRow(table, "Map B:", pathB, LoadBInto);
         return table;
     }
 

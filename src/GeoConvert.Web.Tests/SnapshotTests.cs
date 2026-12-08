@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 // Each test boots the multithreaded WASM runtime in a fresh browser page, which is CPU-heavy; run them
 // one at a time so several threaded-runtime boots don't contend and time out under load.
 [NotInParallel]
@@ -159,10 +157,7 @@ public class SnapshotTests
         // The budget covers the reload that puts the worker's headers on the document.
         await page.WaitForSelectorAsync(
             ".file-drop",
-            new()
-            {
-                Timeout = 60000
-            });
+            timeout: 60000);
 
         var isolated = await page.EvaluateAsync<bool>("() => self.crossOriginIsolated");
         await Assert.That(isolated).IsTrue();
@@ -194,10 +189,7 @@ public class SnapshotTests
 
         var image = await page.WaitForSelectorAsync(
             ".preview img",
-            new()
-            {
-                Timeout = 30000
-            });
+            timeout: 30000);
         var source = await image!.GetAttributeAsync("src");
 
         await Assert.That(source).StartsWith("data:image/png");
@@ -217,10 +209,7 @@ public class SnapshotTests
 
         var image = await page.WaitForSelectorAsync(
             ".preview img",
-            new()
-            {
-                Timeout = 60000
-            });
+            timeout: 60000);
         var source = await image!.GetAttributeAsync("src");
 
         await Assert.That(source).StartsWith("data:image/png");
@@ -256,10 +245,7 @@ public class SnapshotTests
         await page.WaitForFunctionAsync(
             "() => document.querySelector('.progress-label span')?.textContent?.includes('Downloading')",
             null,
-            new()
-            {
-                Timeout = 20000
-            });
+            timeout: 20000);
 
         // The bar is indeterminate (no honest decoded total is available up front) and the detail line
         // shows a single byte count, not a "X / Y" ratio. Wait for the count to climb into MB so we
@@ -269,10 +255,7 @@ public class SnapshotTests
         await page.WaitForFunctionAsync(
             "() => document.querySelector('.progress-count')?.textContent?.includes('MB')",
             null,
-            new()
-            {
-                Timeout = 20000
-            });
+            timeout: 20000);
         var detail = await page.TextContentAsync(".progress-count");
         await Assert.That(detail).Contains("MB");
         await Assert.That(detail).DoesNotContain("/");
@@ -280,10 +263,7 @@ public class SnapshotTests
         // And the load still completes to a rendered preview afterwards.
         await page.WaitForSelectorAsync(
             ".preview img",
-            new()
-            {
-                Timeout = 60000
-            });
+            timeout: 60000);
     }
 
     // The Download button runs the actual write/render conversion (off the UI thread) and then hands the
@@ -305,18 +285,12 @@ public class SnapshotTests
             });
         await page.WaitForSelectorAsync(
             ".preview img",
-            new()
-            {
-                Timeout = 30000
-            });
+            timeout: 30000);
 
         // Default target format is KML; clicking Download converts then saves.
         var download = await page.RunAndWaitForDownloadAsync(
             () => page.ClickAsync(".convert-btn"),
-            new()
-            {
-                Timeout = 30000
-            });
+            timeout: 30000);
 
         await Assert.That(download.SuggestedFilename).EndsWith(".kml");
     }
@@ -437,10 +411,7 @@ public class SnapshotTests
         // the workers are warmed, as every later test in this class confirms.
         await page.WaitForLoadStateAsync(
             LoadState.NetworkIdle,
-            new()
-            {
-                Timeout = 120000
-            });
+            timeout: 120000);
         // The theme toggle's label is driven by MainLayout.OnInitializedAsync (an async preference
         // load), so until that completes it shows the default-theme label and only then flips to match
         // the active theme. The slower multithreaded boot widens that window, so wait for the label to
@@ -458,8 +429,8 @@ public class SnapshotTests
         // render; wait for them so the captured HTML/PNG always includes them rather than racing a partial
         // footer. Match on Attached, not the default Visible, since the payload size is display:none at the
         // mobile viewport — it's still in the DOM, which is all we need to know the interop has completed.
-        await page.WaitForSelectorAsync(".footer-size", new() {State = WaitForSelectorState.Attached});
-        await page.WaitForSelectorAsync(".footer-ram", new() {State = WaitForSelectorState.Attached});
+        await page.WaitForSelectorAsync(".footer-size", state: WaitForSelectorState.Attached);
+        await page.WaitForSelectorAsync(".footer-ram", state: WaitForSelectorState.Attached);
     }
 
     // Hold every listener open until all the ports are picked: releasing one before asking for the next

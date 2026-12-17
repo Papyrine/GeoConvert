@@ -3,6 +3,7 @@ public static class ModuleInitializer
     [ModuleInitializer]
     public static void Init()
     {
+        VerifierSettings.AddExtraSettings(_ => _.OmitTrailingIndentSpace = true);
         // Verify.WinForms snapshots WinForms UI as images. Its Control converter renders via a live
         // message loop, which deadlocks headless, so the tests render each control to a Bitmap on an STA
         // thread (see WinFormsSnapshot) and snapshot that. This converter writes a Bitmap out as a PNG so

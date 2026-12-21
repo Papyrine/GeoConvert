@@ -14,16 +14,18 @@
     <link rel="preload" href="css/app.css" as="style" />
     <link rel="preload" href="_framework/blazor.webassembly.js" as="script" />
     <link rel="preload" href="js/interop.js" as="script" />
+    <link rel="stylesheet" href="_content/BlazorBoot/boot.css" />
     <link rel="stylesheet" href="css/app.css" />
 </head>
 
 <body>
     <div id="app">
-        <div class="loading">
-            <div class="spinner"></div>
-            <p class="loading-message">Loading GeoConvert...</p>
-            <p class="loading-version"></p>
-            <p class="loading-error" hidden></p>
+        <div class="blazor-boot">
+            <div class="blazor-boot-spinner"></div>
+            <p class="blazor-boot-message">Loading GeoConvert...</p>
+            <p class="blazor-boot-progress"></p>
+            <p class="blazor-boot-version"></p>
+            <p class="blazor-boot-error" hidden></p>
         </div>
     </div>
 
@@ -34,56 +36,46 @@
     </div>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script src="js/interop.js"></script>
-    <!-- Written by the build (GeoConvert.Web.csproj's WriteVersionScript): window.geoConvertVersion. -->
-    <script src="js/version.js"></script>
+    <script src="blazor-boot-version.js"></script>
+    <script src="_content/BlazorBoot/boot.js"></script>
     <script>
         window.themeManager.initializeTheme();
 
-        // The loading screen says which build it is, and why it stopped if the app cannot start: a boot
-        // failure is otherwise only in the console, which a phone does not show, and the spinner turns on.
-        // Once the app has rendered, the loading screen is gone and these listeners write nothing.
         (() => {
-            const loading = document.querySelector('#app .loading');
-            loading.querySelector('.loading-version').textContent = window.geoConvertVersion ?? '';
-            const fail = reason => {
-                if (!loading.isConnected) {
-                    return;
-                }
+            const loading = document.querySelector('#app .blazor-boot');
 
-                loading.classList.add('failed');
-                loading.querySelector('.loading-message').textContent = 'GeoConvert could not start';
-                const error = loading.querySelector('.loading-error');
-                error.textContent = String(reason?.message ?? reason ?? 'Unknown error');
-                error.hidden = false;
-            };
-            addEventListener('error', event => fail(event.error ?? event.message));
-            addEventListener('unhandledrejection', event => fail(event.reason));
-
-            if (typeof WebAssembly !== 'object') {
-                fail('This browser has WebAssembly turned off, and GeoConvert runs on it. On an iPhone or iPad, Lockdown Mode turns it off.');
-                return;
-            }
+            // BlazorBoot.start shows the version, but the start waits on isolation below, which on a first
+            // visit takes a service worker install and a reload: show it from the first paint instead.
+            loading.querySelector('.blazor-boot-version').textContent = window.blazorBootVersion ?? '';
 
             // Hold the boot until coi.js reports cross-origin isolation. The multithreaded runtime asserts on
             // a missing SharedArrayBuffer, and on a first visit isolation only arrives once coi.js has
             // installed its service worker and reloaded — autostart would race that and abort.
             window.crossOriginIsolation.then(isolated => {
                 if (!isolated) {
-                    fail('GeoConvert needs cross-origin isolation (SharedArrayBuffer), which this browser or ' +
-                        'host is not providing. Try a current version of Chrome, Edge, Firefox or Safari, ' +
-                        'with service workers enabled.');
+                    // The app's own reason it cannot start, written as BlazorBoot writes its own.
+                    loading.classList.add('blazor-boot-failed');
+                    loading.querySelector('.blazor-boot-message').textContent = 'GeoConvert could not start';
+                    const error = loading.querySelector('.blazor-boot-error');
+                    error.textContent = 'GeoConvert needs cross-origin isolation (SharedArrayBuffer), which this ' +
+                        'browser or host is not providing. Try a current version of Chrome, Edge, Firefox or ' +
+                        'Safari, with service workers enabled.';
+                    error.hidden = false;
                     return;
                 }
 
-                // net11 rc.3 works around a runtime bug: its pthread pool never sees a worker as loaded, so
-                // creating a thread once the default 7-worker pool is used up (e.g. the .NET Timer thread
-                // behind the first Task.Delay/PeriodicTimer) deadlocks JS→.NET dispatch and every UI event
-                // dies. A bigger pool keeps a worker free. Drop once the runtime fix ships:
-                // https://github.com/dotnet/runtime/issues/136492
-                return Blazor.start({
-                    configureRuntime: builder => builder.withConfig({ pthreadPoolInitialSize: 16 })
+                BlazorBoot.start({
+                    name: 'GeoConvert',
+                    startOptions: {
+                        // net11 rc.3 works around a runtime bug: its pthread pool never sees a worker as loaded,
+                        // so creating a thread once the default 7-worker pool is used up (e.g. the .NET Timer
+                        // thread behind the first Task.Delay/PeriodicTimer) deadlocks JS→.NET dispatch and every
+                        // UI event dies. A bigger pool keeps a worker free. Drop once the runtime fix ships:
+                        // https://github.com/dotnet/runtime/issues/136492
+                        configureRuntime: builder => builder.withConfig({ pthreadPoolInitialSize: 16 })
+                    }
                 });
-            }).catch(fail);
+            });
         })();
     </script>
 </body>

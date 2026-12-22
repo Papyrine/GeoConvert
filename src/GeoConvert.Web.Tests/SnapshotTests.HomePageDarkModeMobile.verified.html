@@ -7,12 +7,16 @@
     <!-- Establishes cross-origin isolation (SharedArrayBuffer) for the multithreaded WASM runtime and
          publishes window.crossOriginIsolation, which gates the runtime boot at the bottom of the body. -->
     <script src="coi.js"></script>
-    <!-- Preload critical resources -->
+    <!-- Preload critical resources. The build (OverrideHtmlAssetPlaceholders) fills in the webassembly link,
+         which fetches dotnet.js while coi.js waits on isolation, and the import map of the framework's
+         fingerprinted modules. BlazorBoot's boot.js preloads its own library module from that map when the
+         map names it. -->
+    <link href="_framework/dotnet.{fingerprint}.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-scrubbed">
     <link rel="preload" href="css/app.css" as="style">
-    <link rel="preload" href="_framework/blazor.webassembly.js" as="script">
     <link rel="preload" href="js/interop.js" as="script">
     <link rel="stylesheet" href="_content/BlazorBoot/boot.css">
     <link rel="stylesheet" href="css/app.css">
+    <script type="importmap">scrubbed</script>
 <!--!--><!--!--><!--!--><title><!--!-->GeoConvert — Map Format Converter</title><!--!--><!--!--><!--!--></head>
 
 <body>

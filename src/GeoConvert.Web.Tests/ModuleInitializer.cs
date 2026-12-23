@@ -19,6 +19,24 @@ static class ModuleInitializer
                 "blazor:elementreference=\"scrubbed\"",
                 RegexOptions.IgnoreCase));
 
+        // Blazor's component markers are comments in the page, but the one in the title reads back as text when
+        // the pretty print below parses the html, since a title cannot hold a comment. This is a line scrubber,
+        // so it drops them before that.
+        BlazorScrubber.ScrubCommentLines();
+
+        // boot.js preloads BlazorBoot's library module by an absolute URL, which carries the test server's port,
+        // picked per run, and the module's fingerprint: drop the link. It is removed as a node since Verify runs
+        // its line scrubbers before the pretty print, when the link still shares a line with the title.
+        // Added before the scrubber below, so runs after it: that one matches the html as captured.
+        HtmlPrettyPrint.All(
+            nodes =>
+            {
+                foreach (var link in nodes.QuerySelectorAll("link[rel=modulepreload]").ToList())
+                {
+                    link.Remove();
+                }
+            });
+
         // The footer carries three figures that vary from one capture to the next; pin each before the
         // page-HTML snapshot compares. The version comes from AssemblyInformationalVersion, which the SDK
         // suffixes with the build's commit SHA; the download total is measured from the browser's Resource
@@ -54,12 +72,6 @@ static class ModuleInitializer
                     html,
                     @"(_framework/[\w.]+?)\.[a-z0-9]{10}\.js",
                     "$1.{fingerprint}.js");
-                // boot.js preloads BlazorBoot's library module, by an absolute URL: pin the test server's port,
-                // which is picked per run, and the module's fingerprint, which changes with BlazorBoot's version.
-                html = Regex.Replace(
-                    html,
-                    @"http://localhost:\d+/(_content/BlazorBoot/BlazorBoot)\.[a-z0-9]{10}\.lib\.module\.js",
-                    "http://localhost:{port}/$1.{fingerprint}.lib.module.js");
                 html = Regex.Replace(
                     html,
                     "sha256-[A-Za-z0-9+/]+=*",

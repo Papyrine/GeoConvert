@@ -1,12 +1,15 @@
-﻿<!DOCTYPE html><html lang="en" data-theme="light" style="--blazor-load-percentage: 100%; --blazor-load-percentage-text: &quot;100%&quot;;"><head>
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light" style="--blazor-load-percentage: 100%; --blazor-load-percentage-text: &quot;100%&quot;;">
+  <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
     <link rel="icon" type="image/png" href="favicon.png">
     <base href="/">
+    
     <!-- Establishes cross-origin isolation (SharedArrayBuffer) for the multithreaded WASM runtime and
          publishes window.crossOriginIsolation, which gates the runtime boot at the bottom of the body. -->
     <script src="coi.js"></script>
+    
     <!-- Preload critical resources. The build (OverrideHtmlAssetPlaceholders) fills in the webassembly link,
          which fetches dotnet.js while coi.js waits on isolation, and the import map of the framework's
          fingerprinted modules. BlazorBoot's boot.js preloads its own library module from that map when the
@@ -17,35 +20,54 @@
     <link rel="stylesheet" href="_content/BlazorBoot/boot.css">
     <link rel="stylesheet" href="css/app.css">
     <script type="importmap">scrubbed</script>
-<link rel="modulepreload" href="http://localhost:{port}/_content/BlazorBoot/BlazorBoot.{fingerprint}.lib.module.js" integrity="sha256-scrubbed"><!--!--><!--!--><!--!--><title><!--!-->GeoConvert — Map Format Converter</title><!--!--><!--!--><!--!--></head>
-
-<body>
-    <div id="app"><!--!--><!--!--><!--!--><!--!--><header><!--!--><h1 tabindex="-1">GeoConvert</h1>
-    <!--!--><p>Convert maps between GeoJSON, TopoJSON, FlatGeobuf, KML/KMZ, GPX, WKT, WKB, CSV and GeoParquet — entirely in your browser</p>
-    <!--!--><div class="theme-toggle"><button class="theme-toggle-btn" aria-label="Toggle theme"><!--!--><span class="icon">🌙</span><!--!--><span class="text"> Dark</span></button></div></header><!--!-->
-
-<div class="container"><!--!--><!--!--><!--!--><!--!--><!--!-->
-
-<div class="converter"><div class="upload-panel"><label class="file-drop" for="map-file"><!--!--><span class="file-drop-icon">🗺️</span>
-            <span class="file-drop-text"><!--!--><strong>Choose a map file</strong>
-                    <!--!--><span>GeoJSON, TopoJSON, FlatGeobuf, KML, KMZ, GPX, WKT, WKB, CSV or GeoParquet</span></span><!--!-->
-            <!--!--><input id="map-file" class="file-input" accept=".geojson,.topojson,.fgb,.kml,.kmz,.gpx,.wkt,.wkb,.csv,.parquet,.json,.geoparquet" type="file" _bl_2="" style="caret-color: transparent !important;"></label><!--!-->
-
-        <!--!--><div class="upload-or"><span>or</span></div>
-
-        <button class="sample-btn"><!--!-->
-            🌍 View sample world map
-        </button></div></div></div><!--!-->
-
-<footer><!--!-->
-    Powered by <!--!--><a href="https://github.com/Papyrine/GeoConvert" target="_blank">GeoConvert</a> — no data leaves your device
-    <span class="footer-version">scrubbed</span><span class="footer-size" title="Total app download — compressed over the wire / uncompressed">scrubbed</span><span class="footer-ram" title="Memory the app is using — live .NET heap now / peak WebAssembly heap (never shrinks)">scrubbed</span></footer><!--!-->
-        <!--!--></div>
-
+    <title>GeoConvert — Map Format Converter</title>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1 tabindex="-1">GeoConvert</h1>
+        <p>Convert maps between GeoJSON, TopoJSON, FlatGeobuf, KML/KMZ, GPX, WKT, WKB, CSV and GeoParquet — entirely in your browser</p>
+        <div class="theme-toggle">
+          <button class="theme-toggle-btn" aria-label="Toggle theme">
+            <span class="icon">🌙</span>
+            <span class="text">
+              Dark</span>
+          </button>
+        </div>
+      </header>
+      <div class="container">
+        <div class="converter">
+          <div class="upload-panel">
+            <label class="file-drop" for="map-file">
+              <span class="file-drop-icon">🗺️</span>
+              <span class="file-drop-text">
+                <strong>Choose a map file</strong>
+                <span>GeoJSON, TopoJSON, FlatGeobuf, KML, KMZ, GPX, WKT, WKB, CSV or GeoParquet</span>
+              </span>
+              <input id="map-file" class="file-input" accept=".geojson,.topojson,.fgb,.kml,.kmz,.gpx,.wkt,.wkb,.csv,.parquet,.json,.geoparquet" type="file" _bl_2="" style="caret-color: transparent !important;">
+            </label>
+            <div class="upload-or">
+              <span>or</span>
+            </div>
+            <button class="sample-btn">
+              🌍 View sample world map
+            </button>
+          </div>
+        </div>
+      </div>
+      <footer>
+        Powered by
+        <a href="https://github.com/Papyrine/GeoConvert" target="_blank">GeoConvert</a>
+        — no data leaves your device
+        <span class="footer-version">scrubbed</span>
+        <span class="footer-size" title="Total app download — compressed over the wire / uncompressed">scrubbed</span>
+        <span class="footer-ram" title="Memory the app is using — live .NET heap now / peak WebAssembly heap (never shrinks)">scrubbed</span>
+      </footer>
+    </div>
     <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss">X</a>
+      An unhandled error has occurred.
+      <a href="" class="reload">Reload</a>
+      <a class="dismiss">X</a>
     </div>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script src="js/interop.js"></script>
@@ -53,14 +75,11 @@
     <script src="_content/BlazorBoot/boot.js"></script>
     <script>
         window.themeManager.initializeTheme();
-
         (() => {
             const loading = document.querySelector('#app .blazor-boot');
-
             // BlazorBoot.start shows the version, but the start waits on isolation below, which on a first
             // visit takes a service worker install and a reload: show it from the first paint instead.
             loading.querySelector('.blazor-boot-version').textContent = window.blazorBootVersion ?? '';
-
             // Hold the boot until coi.js reports cross-origin isolation. The multithreaded runtime asserts on
             // a missing SharedArrayBuffer, and on a first visit isolation only arrives once coi.js has
             // installed its service worker and reloaded — autostart would race that and abort.
@@ -76,7 +95,6 @@
                     error.hidden = false;
                     return;
                 }
-
                 BlazorBoot.start({
                     name: 'GeoConvert',
                     startOptions: {
@@ -90,8 +108,7 @@
                 });
             });
         })();
+    
     </script>
-
-
-
-</body></html>
+  </body>
+</html>

@@ -18,4 +18,7 @@ global using Microsoft.AspNetCore.Components;
 global using TUnit.Core;
 global using TUnit.Assertions;
 global using TUnit.Assertions.Extensions;
+global using AngleSharp.Dom;
+global using VerifyTests.AngleSharp;
+global using VerifyTests.Bunit;
 global using static VerifyTUnit.Verifier;

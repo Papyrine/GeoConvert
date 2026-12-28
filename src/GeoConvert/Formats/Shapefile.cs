@@ -365,6 +365,10 @@ public static class Shapefile
 
     static void WriteDirectory(string directory, FeatureCollection collection, ProgressReporter? progress)
     {
+        directory = Path.GetFullPath(directory);
+        // Ends in exactly one separator, so a sibling sharing the prefix ("maps" vs "maps2") isn't
+        // mistaken for something inside.
+        var root = Path.GetFullPath(directory + Path.DirectorySeparatorChar);
         Directory.CreateDirectory(directory);
         if (collection.Features.Count > 0)
         {
@@ -378,7 +382,15 @@ public static class Shapefile
         {
             // Child's Name → filename. Anonymous layers fall back to layer_N.
             var name = child.Name ?? $"layer_{index}";
-            WriteInternal(Path.Combine(directory, name + ".shp"), child, progress);
+            // The name is data from the source file (a KML <name>, a TopoJSON key, a KMZ entry), so ".."
+            // segments, a rooted path or a drive prefix ("C:x") could point outside the directory.
+            var path = Path.GetFullPath(Path.Combine(directory, name + ".shp"));
+            if (!path.StartsWith(root, StringComparison.Ordinal))
+            {
+                throw new GeoConvertException($"Layer name '{name}' resolves to a path outside the output directory.");
+            }
+
+            WriteInternal(path, child, progress);
             index++;
         }
     }

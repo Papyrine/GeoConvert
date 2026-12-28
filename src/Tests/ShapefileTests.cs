@@ -151,4 +151,67 @@ public class ShapefileTests
         };
         await Assert.That(TestSupport.ThrowsGeo(() => TestSupport.RoundtripShapefile(source))).IsTrue();
     }
+
+    // A layer name comes from the source file (a KML <name>, a TopoJSON object key, a KMZ entry), so a
+    // crafted one must not steer a directory write out of the directory. "../bundle-sibling" shares the
+    // target's prefix, which a containment check that ignores the trailing separator would let through.
+    [Test]
+    [Arguments("../escaped")]
+    [Arguments("nested/../../escaped")]
+    [Arguments("../bundle-sibling")]
+    public async Task Directory_write_rejects_layer_name_that_escapes(string name)
+    {
+        using var directory = new TempDirectory();
+        await AssertDirectoryWriteRejected(directory, NamedLayer(name));
+    }
+
+    [Test]
+    public async Task Directory_write_rejects_rooted_layer_name()
+    {
+        using var directory = new TempDirectory();
+        await AssertDirectoryWriteRejected(directory, NamedLayer(Path.Combine(directory, "escaped")));
+    }
+
+    [Test]
+    public async Task Directory_write_rejects_escaping_name_read_from_kmz()
+    {
+        using var memory = new MemoryStream();
+        await using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var name in new[] {"../escaped", "other"})
+            {
+                await using var entry = await archive.CreateEntry($"{Path.GetFileName(name)}.kml").OpenAsync();
+                entry.Write(Encoding.UTF8.GetBytes(
+                    $"""<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>{name}</name><Placemark><Point><coordinates>1,2</coordinates></Point></Placemark></Document></kml>"""));
+            }
+        }
+
+        memory.Position = 0;
+        using var directory = new TempDirectory();
+        await AssertDirectoryWriteRejected(directory, Kmz.Read(memory));
+    }
+
+    static FeatureCollection NamedLayer(string name)
+    {
+        var root = new FeatureCollection();
+        root.Children.Add(
+            new()
+            {
+                Name = name,
+                Features =
+                {
+                    new Feature(new Point(1, 2))
+                }
+            });
+        return root;
+    }
+
+    static async Task AssertDirectoryWriteRejected(string directory, FeatureCollection collection)
+    {
+        var bundle = Path.Combine(directory, "bundle");
+        Directory.CreateDirectory(bundle);
+
+        await Assert.That(TestSupport.ThrowsGeo(() => Shapefile.Write(bundle, collection))).IsTrue();
+        await Assert.That(Directory.GetFiles(directory, "*", SearchOption.AllDirectories)).IsEmpty();
+    }
 }

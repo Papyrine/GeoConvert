@@ -486,16 +486,12 @@ static class Snippets
             });
 
         // KMZ: the doc.kml zip entry's compression level is an optional Write argument.
-        using (var kmz = File.Create("world.kmz"))
-        {
-            Kmz.Write(kmz, features, CompressionLevel.SmallestSize);
-        }
+        using var kmz = File.Create("world.kmz");
+        Kmz.Write(kmz, features, CompressionLevel.SmallestSize);
 
         // GeoParquet: pick the codec (default Snappy); CompressionLevel only applies to Gzip.
-        using (var parquet = File.Create("world.parquet"))
-        {
-            GeoParquet.Write(parquet, features, ParquetCompression.Gzip, CompressionLevel.SmallestSize);
-        }
+        using var parquet = File.Create("world.parquet");
+        GeoParquet.Write(parquet, features, ParquetCompression.Gzip, CompressionLevel.SmallestSize);
 
         #endregion
     }

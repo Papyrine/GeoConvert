@@ -12,16 +12,17 @@
     
     <!-- Preload critical resources. The build (OverrideHtmlAssetPlaceholders) fills in the webassembly link,
          with one for each script the runtime starts with, which are then fetched while coi.js waits on
-         isolation, and the import map of the framework's fingerprinted modules. -->
-    <link href="_framework/dotnet.{fingerprint}.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-scrubbed">
-    <link href="_content/BlazorBoot/BlazorBoot.{fingerprint}.lib.module.js" rel="preload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
-    <link href="_framework/dotnet.native.{fingerprint}.js" rel="preload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
-    <link href="_framework/dotnet.runtime.{fingerprint}.js" rel="preload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
+         isolation, and the import map of the framework's fingerprinted modules. The link has to be below
+         the map for the scripts to be preloaded as the modules they are. -->
+    <script type="importmap">scrubbed</script>
+    <link href="_framework/dotnet.{fingerprint}.js" rel="modulepreload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-scrubbed">
+    <link href="_content/BlazorBoot/BlazorBoot.{fingerprint}.lib.module.js" rel="modulepreload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
+    <link href="_framework/dotnet.native.{fingerprint}.js" rel="modulepreload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
+    <link href="_framework/dotnet.runtime.{fingerprint}.js" rel="modulepreload" as="script" crossorigin="anonymous" integrity="sha256-scrubbed">
     <link rel="preload" href="css/app.css" as="style">
     <link rel="preload" href="js/interop.js" as="script">
     <link rel="stylesheet" href="_content/BlazorBoot/boot.css">
     <link rel="stylesheet" href="css/app.css">
-    <script type="importmap">scrubbed</script>
     <title>GeoConvert — Map Format Converter</title>
   </head>
   <body>

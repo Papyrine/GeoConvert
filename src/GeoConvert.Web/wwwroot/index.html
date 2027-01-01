@@ -12,13 +12,14 @@
     <script src="coi.js"></script>
     <!-- Preload critical resources. The build (OverrideHtmlAssetPlaceholders) fills in the webassembly link,
          with one for each script the runtime starts with, which are then fetched while coi.js waits on
-         isolation, and the import map of the framework's fingerprinted modules. -->
+         isolation, and the import map of the framework's fingerprinted modules. The link has to be below
+         the map for the scripts to be preloaded as the modules they are. -->
+    <script type="importmap"></script>
     <link rel="preload" id="webassembly" />
     <link rel="preload" href="css/app.css" as="style" />
     <link rel="preload" href="js/interop.js" as="script" />
     <link rel="stylesheet" href="_content/BlazorBoot/boot.css" />
     <link rel="stylesheet" href="css/app.css" />
-    <script type="importmap"></script>
 </head>
 
 <body>

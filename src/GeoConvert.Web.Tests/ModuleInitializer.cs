@@ -32,7 +32,7 @@ static class ModuleInitializer
         HtmlPrettyPrint.All(
             nodes =>
             {
-                foreach (var link in nodes.QuerySelectorAll("link[rel=modulepreload]").ToList())
+                foreach (var link in nodes.QuerySelectorAll("link[rel=modulepreload][href^=http]").ToList())
                 {
                     link.Remove();
                 }
